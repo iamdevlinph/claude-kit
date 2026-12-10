@@ -1,0 +1,3 @@
+- Initial release: a Claude Code port of codex-kit with `implementer`, `code-reviewer`, and manual `quick-implementer` agents, routing to the built-in `Explore` and `Plan` agents.
+- Installs the routing policy as a personal rule, merges `UserPromptSubmit` and `SubagentStart` hooks into `settings.json`, and adds the reconciliation and explicit-only audit skills.
+- Keeps `AGENTS.md` as the shared project instruction file and warns when a `CLAUDE.md` would stop Claude Code from loading it.

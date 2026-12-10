@@ -1,0 +1,8 @@
+node_modules/
+.test-dist/
+/bin/
+*.tgz
+.DS_Store
+TEMPLATE_AGENTS.md.claude-kit.bak-*
+.env*
+.npmrc

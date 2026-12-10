@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+interface HookInput {
+	hook_event_name?: string;
+	agent_type?: string;
+}
+
+// Installed at <claude home>/claude-kit/routing-hook.js; the routing policy is a
+// personal rule that Claude Code loads into every session on its own.
+const home = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const routingRule = join(home, "rules", "claude-kit-subagent-routing.md");
+const input = JSON.parse(readFileSync(0, "utf8")) as HookInput;
+
+function hookContext(
+	event: "UserPromptSubmit" | "SubagentStart",
+	context: string,
+): string {
+	return JSON.stringify({
+		hookSpecificOutput: {
+			hookEventName: event,
+			additionalContext: context,
+		},
+	});
+}
+
+if (input.hook_event_name === "UserPromptSubmit" && existsSync(routingRule)) {
+	process.stdout.write(
+		hookContext(
+			"UserPromptSubmit",
+			"claude-kit: classify this task with the Subagent Routing policy in your " +
+				"instructions before acting. When it requires delegation, spawn the exact " +
+				"named agent before doing that agent's work. Agent definitions, not the " +
+				"policy, determine each agent's model and effort.",
+		),
+	);
+}
+
+if (input.hook_event_name === "SubagentStart") {
+	process.stdout.write(
+		hookContext(
+			"SubagentStart",
+			`You are the delegated ${input.agent_type ?? "worker"} subagent. ` +
+				"Stay within the assigned scope, do the work yourself without further delegation, verify the result, and return concise evidence.",
+		),
+	);
+}
