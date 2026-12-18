@@ -41,7 +41,7 @@ one-off use, prefix commands with `pnpm dlx @iamdevlinph/claude-kit@latest`.
 | `Plan` (built-in) | Automatic in plan mode | Claude Code default | Read-only repository analysis and implementation planning |
 | `implementer` | Automatic | `opus`, high | Large changes, debugging, migrations, and substantial tests |
 | `code-reviewer` | Automatic | `opus`, high | Feature structure and high-risk review (read-only) |
-| `quick-implementer` | Manual | `sonnet`, medium | Small mechanical changes in one or two files |
+| `quick-implementer` | Manual | `haiku`, medium | Small mechanical changes in one or two files |
 
 The main session stays visible and owns conversation, requirement
 clarification, plan integration, implementation, and validation. In plan mode,
@@ -102,6 +102,7 @@ stale builds print the exact command.
 | Print version | `claude-kit -v` or `claude-kit --version` |
 | Install or update global assets | `claude-kit global install` |
 | Inspect global setup | `claude-kit global list` |
+| Diagnose recommended tools | `claude-kit global doctor` |
 | Show registered project statuses | `claude-kit global projects` |
 | Register an existing project | `claude-kit project register` |
 | Remove registered projects | `claude-kit global projects remove` |
@@ -127,7 +128,7 @@ Use `claude-kit --help` for exhaustive command details.
   skills to `skills/`;
 - a small hook script to `claude-kit/routing-hook.js`.
 
-It adds only claude-kit's `UserPromptSubmit` and `SubagentStart` handlers to
+It adds only claude-kit's `SessionStart`, `UserPromptSubmit`, and `SubagentStart` handlers to
 `settings.json`, preserving unrelated settings and hooks. The prompt hook adds a
 one-line reminder to classify each task with the routing policy; the subagent
 hook briefs delegated workers to stay in scope and not delegate further.
@@ -137,6 +138,27 @@ Use `claude-kit global list` to inspect the routing rule, hooks, both skills, an
 installed agents. Use `claude-kit global uninstall` to remove package-managed
 files and hooks; files you modified are preserved, and files claude-kit replaced
 are restored from their backups.
+
+### Recommended tools
+
+The startup/resume hook checks for [CodeGraph](https://github.com/colbymchenry/codegraph)
+and [Ponytail](https://github.com/DietrichGebert/ponytail). Confirmed missing,
+disabled or unindexed tools produce a non-blocking user-facing reminder;
+healthy configurations stay silent. The hook adds no model context and never
+installs, enables, indexes, updates or removes either tool.
+
+```sh
+claude-kit global doctor
+claude-kit global doctor --cwd /path/to/project --claude-home /path/to/.claude
+```
+
+Doctor and global list inspect local user and project configuration, plugin
+installation records, CodeGraph on PATH or in a project-local bin directory,
+and the presence of a nonempty project index. They do not launch MCP servers,
+contact marketplaces, or verify runtime connectivity, index integrity, plugin
+mode, trust, managed policies, or session-only flags. Use `/mcp` and `/plugin`
+to confirm loaded integrations. Unreadable configuration is reported as
+unknown, not missing. Notification timing depends on the Claude Code client.
 
 Use `claude-kit global projects` to see the offline reconciliation status for
 every project registered in that Claude home. Successful `project init` and

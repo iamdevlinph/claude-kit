@@ -1,7 +1,7 @@
 ---
 name: quick-implementer
 description: Manual-only agent for small, mechanical, well-specified changes in one or two files. Use only when the user explicitly asks for quick-implementer; claude-kit's automatic routing never selects it. Implements the change, adds or updates focused tests when applicable, and runs narrow validation.
-model: sonnet
+model: haiku
 effort: medium
 disallowedTools: Agent
 ---

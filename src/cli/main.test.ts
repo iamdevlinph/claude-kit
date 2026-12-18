@@ -5,6 +5,7 @@ test("help describes every command and its options", () => {
 	for (const command of [
 		"global install",
 		"global list",
+		"global doctor",
 		"global projects",
 		"global projects remove",
 		"global uninstall",

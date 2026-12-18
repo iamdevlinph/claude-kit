@@ -63,10 +63,15 @@ test("global install and uninstall manage only package-owned files", () => {
 		assert.equal(installed.model, "opus");
 		assert.deepEqual(installed.permissions, originalSettings.permissions);
 		assert.deepEqual(
-			installed.hooks.SessionStart,
+			installed.hooks.SessionStart.slice(0, 1),
 			originalSettings.hooks.SessionStart,
 		);
 		const hookScript = join(home, "claude-kit", "routing-hook.js");
+		assert.equal(installed.hooks.SessionStart.length, 2);
+		assert.equal(installed.hooks.SessionStart[1].matcher, "^(startup|resume)$");
+		assert.deepEqual(installed.hooks.SessionStart[1].hooks[0].args, [
+			hookScript,
+		]);
 		assert.ok(existsSync(hookScript));
 		for (const event of ["UserPromptSubmit", "SubagentStart"]) {
 			const handlers = settingsHandlers(settings, event);
@@ -85,6 +90,8 @@ test("global install and uninstall manage only package-owned files", () => {
 		run(["global", "install", "--claude-home", home]);
 		for (const event of ["UserPromptSubmit", "SubagentStart"])
 			assert.equal(settingsHandlers(settings, event).length, 1);
+
+		assert.equal(settingsHandlers(settings, "SessionStart").length, 2);
 
 		const reviewer = join(home, "agents", "code-reviewer.md");
 		writeFileSync(reviewer, `${readFileSync(reviewer, "utf8")}\nLocal edit.\n`);
@@ -195,7 +202,7 @@ test("global list summarizes routing, hooks, skills, agents, and ownership", () 
 		assert.match(result.stdout, /implementer — opus, high \(managed\)/);
 		assert.match(
 			result.stdout,
-			/quick-implementer — sonnet, medium \(managed\)/,
+			/quick-implementer — haiku, medium \(managed\)/,
 		);
 		assert.match(result.stdout, /my-agent — haiku, not set \(unmanaged\)/);
 	} finally {
@@ -224,7 +231,7 @@ test("installed agents and routing carry the Claude Code contracts", () => {
 	);
 
 	const quick = frontmatter(agent("quick-implementer"));
-	assert.match(quick, /^model: sonnet$/m);
+	assert.match(quick, /^model: haiku$/m);
 	assert.match(quick, /^effort: medium$/m);
 	assert.match(quick, /explicitly asks for quick-implementer/);
 

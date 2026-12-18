@@ -191,7 +191,12 @@ The routing policy is installed as the personal rule
 every session in every project. The hook script adds a one-line
 `UserPromptSubmit` reminder to classify each task with that policy, and a
 `SubagentStart` brief telling delegated workers to stay in scope and not
-delegate further. Hooks are written to `settings.json` in exec form
+delegate further. The `SessionStart` startup/resume handler emits only a
+user-facing reminder for confirmed recommended-tool issues.
+The local configuration inventory lives in `src/global/tool-inventory.ts`;
+`src/global/recommended-tools.ts` shares diagnostics and formatting between
+the hook, global list and global doctor. Never launch tools or run installers
+from the checks. Hooks are written to `settings.json` in exec form
 (`command: "node"`, `args: [<script>]`) so paths need no shell quoting.
 Reinstalling replaces claude-kit's handlers rather than duplicating them, and
 uninstall removes only those handlers.
@@ -200,7 +205,7 @@ The routing maps task shapes to exact agents. Discovery goes to the built-in
 `Explore` agent and plan-mode research to the built-in `Plan` agent; claude-kit
 does not ship or shadow those. `implementer` (opus, high) handles large changes,
 `code-reviewer` (opus, high, no edit tools) reviews every completed feature and
-high-risk change, and `quick-implementer` (sonnet, medium) is manual only.
+high-risk change, and `quick-implementer` (haiku, medium) is manual only.
 Implementation agents cannot spawn further subagents. Keep the routing generic
 and role-based rather than naming models in the policy; agent frontmatter owns
 model and effort.

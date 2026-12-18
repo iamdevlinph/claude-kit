@@ -1,4 +1,5 @@
 import {
+	doctorGlobal,
 	installGlobal,
 	listGlobal,
 	listProjectsGlobal,
@@ -24,7 +25,8 @@ Usage:
 
 Commands:
   global install       Install or update package-owned agents, routing rule, hooks, and skills.
-  global list          Show routing, hook, skill, and custom agent status.
+  global list          Show routing, hook, skill, custom agent, and recommended tool status.
+  global doctor        Check recommended tools and show setup instructions.
   global projects      Show reconciliation status for registered projects.
   global projects remove
                        Interactively remove registered project records.
@@ -46,6 +48,10 @@ Options by command:
 
   global list, global projects, global projects remove, global uninstall
     --claude-home PATH  Use a Claude Code home other than CLAUDE_CONFIG_DIR or ~/.claude.
+
+  global doctor
+    --claude-home PATH  Use a Claude Code home other than CLAUDE_CONFIG_DIR or ~/.claude.
+    --cwd PATH         Check a project directory other than the current directory.
 
   project init, project sync
     --cwd PATH  Use a project directory other than the current directory.
@@ -89,6 +95,7 @@ export async function main(
 	const [scope, action] = options.positionals;
 	if (scope === "global" && action === "install") installGlobal(options);
 	else if (scope === "global" && action === "list") listGlobal(options);
+	else if (scope === "global" && action === "doctor") doctorGlobal(options);
 	else if (
 		scope === "global" &&
 		action === "projects" &&

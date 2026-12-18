@@ -1,3 +1,3 @@
-- Initial release: a Claude Code port of codex-kit with `implementer`, `code-reviewer`, and manual `quick-implementer` agents, routing to the built-in `Explore` and `Plan` agents.
-- Installs the routing policy as a personal rule, merges `UserPromptSubmit` and `SubagentStart` hooks into `settings.json`, and adds the reconciliation and explicit-only audit skills.
-- Keeps `AGENTS.md` as the shared project instruction file and warns when a `CLAUDE.md` would stop Claude Code from loading it.
+- Use Haiku at medium effort for the manual-only quick-implementer; retain the other agent models and native Plan and Explore roles.
+- Check CodeGraph and Ponytail at Claude Code session startup or resume, warning about missing, disabled or unindexed tools without blocking work or adding model context.
+- Add global doctor and recommended-tool diagnostics to global list, respecting the selected Claude home and current project while preserving existing settings.

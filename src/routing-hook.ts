@@ -4,9 +4,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { recommendedTools, toolReminder } from "./global/recommended-tools.js";
+
 interface HookInput {
 	hook_event_name?: string;
 	agent_type?: string;
+	source?: string;
+	cwd?: string;
 }
 
 // Installed at <claude home>/claude-kit/routing-hook.js; the routing policy is a
@@ -47,4 +51,19 @@ if (input.hook_event_name === "SubagentStart") {
 				"Stay within the assigned scope, do the work yourself without further delegation, verify the result, and return concise evidence.",
 		),
 	);
+}
+
+if (
+	input.hook_event_name === "SessionStart" &&
+	(input.source === "startup" || input.source === "resume")
+) {
+	try {
+		const reminder = toolReminder(
+			recommendedTools({ claudeHome: home, cwd: input.cwd ?? process.cwd() }),
+		);
+		if (reminder)
+			process.stdout.write(JSON.stringify({ systemMessage: reminder }));
+	} catch {
+		// Diagnostics are advisory; do not interrupt a session on failure.
+	}
 }

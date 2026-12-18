@@ -32,6 +32,10 @@ import {
 	removeProjectsInteractively,
 } from "./projects.js";
 import {
+	formatToolDiagnostics,
+	recommendedTools,
+} from "./recommended-tools.js";
+import {
 	type GlobalState,
 	installFile,
 	loadState,
@@ -149,6 +153,7 @@ export function listGlobal(options: Options): void {
 	console.log(
 		`Routing hooks: ${hasRoutingHooks(state.hooks) && fileStatus("routing-hook", join(home, ROUTING_HOOK)) === "installed" ? "installed" : "not installed"}`,
 	);
+	console.log(formatToolDiagnostics(recommendedTools(options)));
 	for (const skill of MANAGED_SKILLS)
 		console.log(
 			`${skill === AUDIT_SKILL ? "Audit" : "Reconciliation"} skill: ${fileStatus(
@@ -177,6 +182,10 @@ export function listGlobal(options: Options): void {
 			`  ${frontmatterField(contents, "name")} — ${frontmatterField(contents, "model")}, ${frontmatterField(contents, "effort")} (${managed.has(file) ? "managed" : "unmanaged"})`,
 		);
 	}
+}
+
+export function doctorGlobal(options: Options): void {
+	console.log(formatToolDiagnostics(recommendedTools(options), true));
 }
 
 export function listProjectsGlobal(options: Options): void {

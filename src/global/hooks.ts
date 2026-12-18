@@ -53,18 +53,20 @@ export function hasRoutingHooks(state: HooksState | null | undefined): boolean {
 		return false;
 	}
 	const hooks = isRecord(root.hooks) ? root.hooks : {};
-	return ["UserPromptSubmit", "SubagentStart"].every((event) => {
-		const groups = hooks[event];
-		return (
-			Array.isArray(groups) &&
-			groups.some(
-				(group) =>
-					isRecord(group) &&
-					Array.isArray(group.hooks) &&
-					group.hooks.some((handler) => isManagedHandler(handler, state)),
-			)
-		);
-	});
+	return ["SessionStart", "UserPromptSubmit", "SubagentStart"].every(
+		(event) => {
+			const groups = hooks[event];
+			return (
+				Array.isArray(groups) &&
+				groups.some(
+					(group) =>
+						isRecord(group) &&
+						Array.isArray(group.hooks) &&
+						group.hooks.some((handler) => isManagedHandler(handler, state)),
+				)
+			);
+		},
+	);
 }
 
 export function installRoutingHooks(
@@ -84,6 +86,13 @@ export function installRoutingHooks(
 		...command,
 		timeout: HOOK_TIMEOUT_SECONDS,
 	};
+	hooks.SessionStart = [
+		...(Array.isArray(hooks.SessionStart) ? hooks.SessionStart : []),
+		{
+			matcher: "^(startup|resume)$",
+			hooks: [{ ...handler, statusMessage: "Checking recommended tools" }],
+		},
+	];
 	hooks.UserPromptSubmit = [
 		...(Array.isArray(hooks.UserPromptSubmit) ? hooks.UserPromptSubmit : []),
 		{ hooks: [{ ...handler, statusMessage: "Loading subagent routing" }] },
