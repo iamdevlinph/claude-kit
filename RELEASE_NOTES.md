@@ -1,3 +1,4 @@
-- Use Haiku at medium effort for the manual-only quick-implementer; retain the other agent models and native Plan and Explore roles.
-- Check CodeGraph and Ponytail at Claude Code session startup or resume, warning about missing, disabled or unindexed tools without blocking work or adding model context.
-- Add global doctor and recommended-tool diagnostics to global list, respecting the selected Claude home and current project while preserving existing settings.
+- Fresh installations use Native delegation. Existing installations keep Managed routing. Switch with `claude-kit global install --mode native` or `--mode managed`, then restart Claude Code.
+- Share Codex Kit’s project template, including brief efficiency reviews and mode-independent review standards. Refresh global skills, then run `claude-kit project sync` and reconcile existing projects once.
+- Check global asset versions, report mode and hook health, and detect parent instructions and relative project imports.
+- Include the MIT license in the published package.

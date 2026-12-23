@@ -16,6 +16,7 @@ export const AUDIT_SKILL = "claude-kit-audit-agents";
 export const RECONCILE_SKILL = "claude-kit-reconcile-agents";
 export const MANAGED_SKILLS = [AUDIT_SKILL, RECONCILE_SKILL] as const;
 export const ROUTING_FILE = join(ASSETS, "SUBAGENT_ROUTING.md");
+export const NATIVE_GUIDANCE = join(ASSETS, "NATIVE_DELEGATION.md");
 export const ROUTING_HOOK_FILE = join(ROOT, "bin", "routing-hook.js");
 export const TEMPLATE_FILE = join(ASSETS, "TEMPLATE_AGENTS.md");
 

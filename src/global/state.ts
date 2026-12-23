@@ -1,7 +1,8 @@
 import { copyFileSync, existsSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { backup, isRecord, read, readText, sha256, write } from "../files.js";
-import { PACKAGE } from "../package.js";
+import { PACKAGE, ROUTING_HOOK, ROUTING_RULE } from "../package.js";
+import { isMode, type Mode, STATE_FILE } from "./mode.js";
 
 export interface HooksState {
 	target: string;
@@ -17,25 +18,62 @@ export interface FileRecord {
 }
 export interface GlobalState {
 	version: string;
+	mode?: Mode;
 	files: Record<string, FileRecord>;
 	hooks?: HooksState | null;
 }
 
-export const STATE_FILE = ".claude-kit-state.json";
+export function assetTarget(home: string, key: string): string {
+	if (key === "routing") return join(home, ROUTING_RULE);
+	if (key === "routing-hook") return join(home, ROUTING_HOOK);
+	if (/^(agents\/[\w-]+\.md|skills\/[\w-]+\/SKILL\.md)$/.test(key))
+		return join(home, key);
+	throw new Error(`Unrecognized Claude Kit asset in installer state: ${key}`);
+}
+
+// A copied home may still name the original installation's agents and backups.
+function verifyHome(home: string, state: GlobalState): void {
+	for (const [key, record] of Object.entries(state.files)) {
+		if (
+			record?.target !== assetTarget(home, key) ||
+			(record.backup != null &&
+				(typeof record.backup !== "string" ||
+					dirname(record.backup) !== dirname(record.target) ||
+					!record.backup.startsWith(`${record.target}.claude-kit.bak-`)))
+		)
+			throw new Error(
+				"Installer paths do not match this Claude home. Check --claude-home.",
+			);
+	}
+	if (state.hooks && state.hooks.target !== join(home, "settings.json"))
+		throw new Error(
+			"Hook settings do not match this Claude home. Check --claude-home.",
+		);
+}
 
 export function loadState(home: string): GlobalState {
 	const file = join(home, STATE_FILE);
 	if (!existsSync(file)) return { version: PACKAGE.version, files: {} };
+	let state: unknown;
 	try {
-		const state: unknown = JSON.parse(readText(file));
-		return isRecord(state) && isRecord(state.files)
-			? (state as unknown as GlobalState)
-			: { version: PACKAGE.version, files: {} };
+		state = JSON.parse(readText(file));
 	} catch {
 		throw new Error(
 			`${file} is not valid JSON; move it aside before reinstalling.`,
 		);
 	}
+	if (
+		!isRecord(state) ||
+		!isRecord(state.files) ||
+		typeof state.version !== "string" ||
+		(state.mode !== undefined && !isMode(state.mode))
+	)
+		throw new Error(
+			`${file} contains invalid installer state. Check the file before reinstalling.`,
+		);
+	const saved = state as unknown as GlobalState;
+	verifyHome(home, saved);
+	return saved;
 }
 
 export function saveState(home: string, state: GlobalState): void {
@@ -60,14 +98,8 @@ export function installFile(
 	const targetHash = sha256(read(target));
 	if (targetHash === sourceHash) {
 		console.log(`unchanged: ${target}`);
-		return (
-			previous ?? {
-				target,
-				hash: sourceHash,
-				ownership: "preexisting",
-				backup: null,
-			}
-		);
+		if (previous?.target === target) return { ...previous, hash: sourceHash };
+		return { target, hash: sourceHash, ownership: "preexisting", backup: null };
 	}
 	const safelyOwned =
 		previous &&

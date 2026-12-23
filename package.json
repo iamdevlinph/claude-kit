@@ -1,19 +1,22 @@
 {
 	"name": "@iamdevlinph/claude-kit",
-	"version": "0.2.0",
-	"description": "Portable Claude Code subagents and project AGENTS.md defaults.",
+	"version": "0.3.0",
+	"description": "Native or managed Claude Code delegation and shared project guidance.",
 	"type": "module",
 	"bin": {
 		"claude-kit": "bin/claude-kit.js"
 	},
 	"files": [
 		"assets/agents",
+		"assets/NATIVE_DELEGATION.md",
 		"assets/SUBAGENT_ROUTING.md",
 		"assets/TEMPLATE_AGENTS.md",
 		"assets/skills",
 		"bin"
 	],
 	"scripts": {
+		"sync:shared": "node scripts/shared-template.mjs sync",
+		"check:shared": "node scripts/shared-template.mjs check",
 		"build": "pnpm exec tsc -p tsconfig.json --noEmit && node scripts/build.mjs",
 		"typecheck": "pnpm exec tsc -p tsconfig.json --noEmit && pnpm exec tsc -p tsconfig.test.json --noEmit",
 		"test": "pnpm run build && pnpm exec vitest run && node --test .claude/skills/claude-kit-release/release.node-test.mjs",

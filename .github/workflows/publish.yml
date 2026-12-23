@@ -42,6 +42,9 @@ jobs:
         run: npm install --global npm@11.5.1
       - if: steps.release.outputs.state != 'skip'
         run: pnpm install --frozen-lockfile
+      - name: Check the shared template before building a new release
+        if: steps.release.outputs.state == 'new'
+        run: pnpm check:shared
       - if: steps.release.outputs.state != 'skip'
         run: pnpm run typecheck
       - if: steps.release.outputs.state != 'skip'

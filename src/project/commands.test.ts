@@ -68,7 +68,7 @@ test("project init scaffolds AGENTS.md and prints a slash-command initialization
 			/BEGIN CLAUDE CODE INITIALIZATION PROMPT =====\n\/claude-kit-reconcile-agents /,
 		);
 		assert.match(initialized.stdout, /not sufficiently scaffolded/);
-		assert.match(initialized.stdout, /any CLAUDE\.md must import @AGENTS\.md/);
+		assert.match(initialized.stdout, /check imports relative to their files/);
 		assert.match(initialized.stdout, /END CLAUDE CODE INITIALIZATION PROMPT/);
 		assert.doesNotMatch(initialized.stdout, /\$claude-kit|Codex/);
 		assert.match(
@@ -79,6 +79,13 @@ test("project init scaffolds AGENTS.md and prints a slash-command initialization
 		assert.equal(
 			readFileSync(join(project, "TEMPLATE_AGENTS.md"), "utf8"),
 			readFileSync(TEMPLATE_FILE, "utf8"),
+		);
+		const template = readFileSync(TEMPLATE_FILE, "utf8");
+		assert.match(template, /## Efficiency Review/);
+		assert.match(template, /reliable task-level\s+data/);
+		assert.doesNotMatch(
+			template,
+			/code-reviewer|\bapply_patch\b|\.agents\/skills|\.claude\/skills/,
 		);
 		const state = JSON.parse(
 			readFileSync(join(project, ".claude-kit-state.json"), "utf8"),

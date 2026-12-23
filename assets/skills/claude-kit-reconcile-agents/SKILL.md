@@ -25,13 +25,13 @@ description: Reconcile a refreshed TEMPLATE_AGENTS.md with project guidance, opt
    planning index as diagnostic goals, never destructive limits.
 3. Confirm that `AGENTS.md` actually loads. By default Claude Code reads
    `AGENTS.md` only when no `CLAUDE.md`, `.claude/CLAUDE.md`, or
-   `CLAUDE.local.md` exists in the project or above it. If one exists, it must
-   import `AGENTS.md` with an `@AGENTS.md` line (a sentence telling Claude to
-   read the file is not an import). Add only that import to an existing
-   `CLAUDE.md`, keep its other content, and report what you changed. When only
-   a personal `CLAUDE.local.md` blocks loading, ask the user whether to add a
-   one-line `CLAUDE.md` containing `@AGENTS.md` instead of editing their local
-   file. When
+   `CLAUDE.local.md` exists in the project or above it. Check the effective
+   project instructions setting and imports first. For a missing import, use
+   an `@AGENTS.md` line in a root `CLAUDE.md` or `@../AGENTS.md` in
+   `.claude/CLAUDE.md`. Paths resolve from the importing file. Preserve other
+   content and report the change. When only a parent or personal file blocks
+   loading, ask before adding a root `CLAUDE.md` that imports `@AGENTS.md`.
+   Leave personal and parent files alone. When
    `CLAUDE.md` holds substantial shared guidance and `AGENTS.md` is a fresh
    scaffold, merge that guidance into `AGENTS.md`, leave only Claude-specific
    rules beside the import in `CLAUDE.md`, and report the move.
@@ -47,6 +47,11 @@ description: Reconcile a refreshed TEMPLATE_AGENTS.md with project guidance, opt
    extract coherent independently relevant content; add precise routing; then
    shorten indexes only where preservation and discoverability remain clear.
    Preserve stronger applicable local requirements and report conflicts.
+   Merge the brief post-task efficiency review into the existing completion
+   or verification rules once. Preserve quality gates and limits on reporting
+   usage. Remove obsolete template-imposed named roles or mode settings while
+   preserving deliberate project exceptions. Keep the active delegation policy
+   global. Preserve other tools' skill routes and bookkeeping.
 6. Keep repository identity, universal requirements, critical authorization and
    safety restrictions, and concise routing in `AGENTS.md`. A concise safeguard
    may reinforce a detailed conditional workflow, but detailed database,
@@ -123,5 +128,5 @@ guidance or validating retention. Otherwise report it without rewriting it.
 
 Do not add, recreate, or depend on managed markers in project instructions.
 Summarize added, updated, skipped, adapted, and relocated guidance, and identify
-reusable changes that should be promoted to claude-kit's canonical template with
+reusable changes for the canonical source named in the shared template with
 their target section and exact generalized wording.

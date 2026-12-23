@@ -45,7 +45,7 @@ test("global install and uninstall manage only package-owned files", () => {
 		writeFileSync(settings, `${JSON.stringify(originalSettings, null, 2)}\n`);
 		writeFileSync(join(home, "CLAUDE.md"), "# Personal guidance\n");
 
-		run(["global", "install", "--claude-home", home]);
+		run(["global", "install", "--claude-home", home, "--mode", "managed"]);
 		assert.deepEqual(readdirSync(join(home, "agents")).sort(), [
 			"code-reviewer.md",
 			"implementer.md",
@@ -135,13 +135,13 @@ test("global install refuses a malformed settings.json without changing it", () 
 	const home = join(root, ".claude");
 	try {
 		mkdirSync(home);
-		writeFileSync(join(home, "settings.json"), "{ not json");
-		const result = runFailing(["global", "install", "--claude-home", home]);
-		assert.match(result.stderr, /must contain a JSON object/);
-		assert.equal(
-			readFileSync(join(home, "settings.json"), "utf8"),
-			"{ not json",
-		);
+		for (const invalid of ["{ not json", "[]"]) {
+			writeFileSync(join(home, "settings.json"), invalid);
+			const result = runFailing(["global", "install", "--claude-home", home]);
+			assert.match(result.stderr, /must contain a JSON object/);
+			assert.equal(readFileSync(join(home, "settings.json"), "utf8"), invalid);
+			assert.deepEqual(readdirSync(home), ["settings.json"]);
+		}
 	} finally {
 		rmSync(root, { recursive: true, force: true });
 	}
@@ -188,7 +188,7 @@ test("global list summarizes routing, hooks, skills, agents, and ownership", () 
 	const root = mkdtempSync(join(tmpdir(), "claude-kit-list-"));
 	const home = join(root, ".claude");
 	try {
-		run(["global", "install", "--claude-home", home]);
+		run(["global", "install", "--claude-home", home, "--mode=managed"]);
 		writeFileSync(
 			join(home, "agents", "my-agent.md"),
 			"---\nname: my-agent\ndescription: Mine.\nmodel: haiku\n---\n",

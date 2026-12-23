@@ -1,3 +1,5 @@
+import { installedMode } from "./global/mode.js";
+import { loadState } from "./global/state.js";
 import { PACKAGE, REGISTRY } from "./package.js";
 
 type ParsedVersion = {
@@ -72,13 +74,34 @@ export async function getLatestVersion(): Promise<string> {
 	return fetchLatestVersion();
 }
 
-export async function checkVersion(): Promise<void> {
+export async function checkVersion(claudeHome?: string): Promise<void> {
+	let staleSetup = false;
+	if (claudeHome) {
+		const state = loadState(claudeHome);
+		if (
+			installedMode(state) &&
+			compareVersions(state.version, PACKAGE.version) < 0
+		) {
+			staleSetup = true;
+			console.log(
+				`Global setup ${state.version} is outdated. Run claude-kit global install to update it.`,
+			);
+			if (!state.mode)
+				console.log(
+					"Existing installs keep Managed routing. To switch, run claude-kit global install --mode native.",
+				);
+		}
+	}
 	const latest = await getLatestVersion();
 	console.log(`Installed: ${PACKAGE.version}`);
 	console.log(`Latest:    ${latest}`);
 	const comparison = compareVersions(PACKAGE.version, latest);
 	if (comparison === 0) {
-		console.log("claude-kit is up to date.");
+		console.log(
+			staleSetup
+				? "The CLI is current. Global assets still need an update."
+				: "claude-kit is up to date.",
+		);
 		return;
 	}
 	if (comparison > 0) {

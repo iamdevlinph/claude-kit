@@ -9,6 +9,7 @@ import {
 	TEMPLATE_FILE,
 } from "../package.js";
 import { compareVersions, getLatestVersion } from "../version.js";
+import { instructionLoading } from "./instruction-loading.js";
 import { registerProject } from "./registry.js";
 
 interface ProjectState {
@@ -23,40 +24,6 @@ interface ProjectState {
 const STATE_FILE = ".claude-kit-state.json";
 const PROJECT_SCAFFOLD =
 	"# Project-Specific Instructions\n\n<!-- Add repository-specific commands, architecture, and exceptions here. -->\n";
-
-// Claude Code reads AGENTS.md only when none of these files exist in the
-// project (or above it), unless one of them imports AGENTS.md.
-const CLAUDE_INSTRUCTION_FILES = [
-	"CLAUDE.md",
-	join(".claude", "CLAUDE.md"),
-	"CLAUDE.local.md",
-] as const;
-const AGENTS_IMPORT = /^[ \t]*@(?:\.\/)?AGENTS\.md[ \t]*$/m;
-
-interface InstructionLoading {
-	loadsAgents: boolean;
-	detail: string;
-}
-
-export function instructionLoading(cwd: string): InstructionLoading {
-	const present = CLAUDE_INSTRUCTION_FILES.filter((file) =>
-		existsSync(join(cwd, file)),
-	);
-	if (!present.length)
-		return { loadsAgents: true, detail: "AGENTS.md loads directly" };
-	const importer = present.find((file) =>
-		AGENTS_IMPORT.test(readText(join(cwd, file))),
-	);
-	if (importer)
-		return {
-			loadsAgents: true,
-			detail: `AGENTS.md loads through the @AGENTS.md import in ${importer}`,
-		};
-	return {
-		loadsAgents: false,
-		detail: `${present.join(", ")} stops Claude Code from loading AGENTS.md; add an @AGENTS.md import`,
-	};
-}
 
 function loadProjectState(cwd: string): ProjectState {
 	const file = join(cwd, STATE_FILE);
@@ -84,7 +51,7 @@ function initializationPrompt(): string {
 /${RECONCILE_SKILL} Initialize this repository's instruction architecture from
 TEMPLATE_AGENTS.md. First explore the repository and classify its evidence and
 task-specific workflows. Keep AGENTS.md to a concise baseline plus routing,
-confirm that Claude Code loads it (any CLAUDE.md must import @AGENTS.md),
+confirm that Claude Code loads it (check imports relative to their files),
 optimize PLANS.md as a durable index only when evidence supports it, preserve
 critical safeguards and existing project content, and do not invent guidance.
 Audit skills and references for narrow triggers, authoritative ownership, and
@@ -153,7 +120,7 @@ export async function syncProject(
 		write(agentsFile, PROJECT_SCAFFOLD);
 		console.log(`created project instructions file: ${agentsFile}`);
 	}
-	const loading = instructionLoading(cwd);
+	const loading = instructionLoading(cwd, options.claudeHome);
 	if (!loading.loadsAgents) console.warn(`warning: ${loading.detail}`);
 	const needsInitialization =
 		readText(agentsFile).trim() === PROJECT_SCAFFOLD.trim();
@@ -256,7 +223,9 @@ export function projectStatus(options: Options): void {
 	);
 	console.log(`Applied:   ${status.appliedHash}`);
 	console.log(`Status: ${status.status}`);
-	console.log(`Instructions: ${instructionLoading(options.cwd).detail}`);
+	console.log(
+		`Instructions: ${instructionLoading(options.cwd, options.claudeHome).detail}`,
+	);
 }
 
 export function markApplied(options: Options): void {

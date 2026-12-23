@@ -2,6 +2,7 @@ import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { backup, isRecord, readJsonObject, readText, write } from "../files.js";
 import { ROUTING_HOOK } from "../package.js";
+import type { Mode } from "./mode.js";
 import type { HooksState } from "./state.js";
 
 const HOOK_TIMEOUT_SECONDS = 5;
@@ -44,33 +45,36 @@ function removeHookHandlers(
 	}
 }
 
-export function hasRoutingHooks(state: HooksState | null | undefined): boolean {
-	if (!state || !existsSync(state.target)) return false;
+export function installedHooks(
+	state: HooksState | null | undefined,
+): Set<string> {
+	const events = new Set<string>();
+	if (!state || !existsSync(state.target)) return events;
 	let root: Record<string, unknown>;
 	try {
 		root = readJsonObject(state.target);
 	} catch {
-		return false;
+		return events;
 	}
 	const hooks = isRecord(root.hooks) ? root.hooks : {};
-	return ["SessionStart", "UserPromptSubmit", "SubagentStart"].every(
-		(event) => {
-			const groups = hooks[event];
-			return (
-				Array.isArray(groups) &&
-				groups.some(
-					(group) =>
-						isRecord(group) &&
-						Array.isArray(group.hooks) &&
-						group.hooks.some((handler) => isManagedHandler(handler, state)),
-				)
-			);
-		},
-	);
+	for (const [event, groups] of Object.entries(hooks)) {
+		if (
+			Array.isArray(groups) &&
+			groups.some(
+				(group) =>
+					isRecord(group) &&
+					Array.isArray(group.hooks) &&
+					group.hooks.some((handler) => isManagedHandler(handler, state)),
+			)
+		)
+			events.add(event);
+	}
+	return events;
 }
 
 export function installRoutingHooks(
 	home: string,
+	mode: Mode,
 	previous?: HooksState | null,
 ): HooksState {
 	const target = join(home, "settings.json");
@@ -93,14 +97,16 @@ export function installRoutingHooks(
 			hooks: [{ ...handler, statusMessage: "Checking recommended tools" }],
 		},
 	];
-	hooks.UserPromptSubmit = [
-		...(Array.isArray(hooks.UserPromptSubmit) ? hooks.UserPromptSubmit : []),
-		{ hooks: [{ ...handler, statusMessage: "Loading subagent routing" }] },
-	];
-	hooks.SubagentStart = [
-		...(Array.isArray(hooks.SubagentStart) ? hooks.SubagentStart : []),
-		{ hooks: [{ ...handler, statusMessage: "Briefing delegated worker" }] },
-	];
+	if (mode === "managed") {
+		hooks.UserPromptSubmit = [
+			...(Array.isArray(hooks.UserPromptSubmit) ? hooks.UserPromptSubmit : []),
+			{ hooks: [{ ...handler, statusMessage: "Loading subagent routing" }] },
+		];
+		hooks.SubagentStart = [
+			...(Array.isArray(hooks.SubagentStart) ? hooks.SubagentStart : []),
+			{ hooks: [{ ...handler, statusMessage: "Briefing delegated worker" }] },
+		];
+	}
 	const updated = `${JSON.stringify(root, null, 2)}\n`;
 	const original = existsSync(target) ? readText(target) : "";
 	if (updated !== original) {

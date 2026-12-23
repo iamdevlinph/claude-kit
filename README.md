@@ -1,16 +1,12 @@
 # `@iamdevlinph/claude-kit`
 
-Portable Claude Code subagents, automatic task routing, and reusable project guidance.
+Choose how Claude Code delegates work and share project guidance with
+Codex Kit. The CLI runs on Node.js without runtime dependencies.
 
-- Routes work automatically while keeping small tasks with the main session.
-- Includes three managed subagents for implementation, review, and quick edits,
-  and routes discovery and planning to Claude Code's built-in `Explore` and
-  `Plan` agents.
-- Provides a stack-neutral `AGENTS.md` starting point that Claude Code and other
-  coding agents can share.
-- Reconciles template updates semantically instead of replacing project guidance.
-- Preserves user-owned configuration and modified managed files.
-- Runs as a dependency-free Node.js CLI.
+> **Upgrading to v0.3.0?** Run `claude-kit global install` to keep your existing
+> Managed routing or `claude-kit global install --mode native` to switch.
+> Restart Claude Code. Refresh existing projects with `claude-kit project sync`
+> and follow the printed prompt once.
 
 ## Quick start
 
@@ -27,13 +23,35 @@ Portable Claude Code subagents, automatic task routing, and reusable project gui
    claude-kit project init
    ```
 
-Start a new Claude Code session after global installation so it loads the
-agents, routing rule, hooks, and skills.
+Start a new Claude Code session after global installation.
 
 `npm install --global @iamdevlinph/claude-kit@latest` is also supported. For
 one-off use, prefix commands with `pnpm dlx @iamdevlinph/claude-kit@latest`.
 
-## Included subagents
+## Delegation modes
+
+| Setting | Native | Managed |
+| --- | --- | --- |
+| Default | Fresh installs | Upgrades from v0.2 and earlier |
+| Delegation | Claude Code chooses when and how to delegate | Kit rules assign named roles |
+| Independent review | High-risk changes | Every feature and high-risk changes |
+| Kit agents | None | Three, plus built-in Explore and Plan for discovery and planning |
+| Kit hooks | SessionStart | SessionStart, UserPromptSubmit and SubagentStart |
+
+```sh
+claude-kit global install --mode native
+claude-kit global install --mode managed
+claude-kit global list
+```
+
+Choose one install command and restart Claude Code. Each Claude home remembers
+the selection. Both modes leave your main model and effort settings alone.
+Native removes unchanged Kit agents and restores files they replaced.
+User-created and locally modified agents remain available. If you edited the
+Kit routing rule, move custom instructions to a separate personal rule before
+switching modes.
+
+### Managed subagents
 
 | Subagent | Routing | Model and effort | Purpose |
 | --- | --- | --- | --- |
@@ -56,9 +74,22 @@ family. Choose the main session's model and effort yourself with `/model` and
 `/effort`. To force one model onto every subagent, set
 `CLAUDE_CODE_SUBAGENT_MODEL` (with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`).
 
-## Project guidance included
+## Shared project guidance
 
-The canonical [project guidance template](TEMPLATE_AGENTS.md) provides reusable
+Codex Kit owns the [canonical template](https://github.com/iamdevlinph/codex-kit/blob/main/TEMPLATE_AGENTS.md).
+Both packages bundle the same snapshot. A project can use different modes
+in the two tools and keep one `AGENTS.md`. Each kit tracks reconciliation
+separately. Update both CLIs before syncing a shared project, then reconcile
+each kit's prompt once. Later mode switches only change your global setup.
+
+The shared guidance asks for a brief review after substantial work. Reuse
+valid checks, keep required verification, and retain durable lessons in the
+relevant instructions. Report useful findings or requested metrics only
+when task-level evidence supports them. The kits collect no usage telemetry.
+
+### What the template covers
+
+The [bundled project guidance](TEMPLATE_AGENTS.md) provides reusable
 defaults for coding agents across these themes:
 
 - instruction scope, local adaptation, and specialized project skills;
@@ -79,14 +110,16 @@ substantial feature detail kept in selectively loaded feature plans.
 
 ### `AGENTS.md` and `CLAUDE.md`
 
-claude-kit keeps `AGENTS.md` as the single shared instruction file, so a project
-can also be set up with codex-kit or other coding agents. Claude Code reads
-`AGENTS.md` only when the project has no `CLAUDE.md`, `.claude/CLAUDE.md`, or
-`CLAUDE.local.md`. If one exists, it must import the shared file with an
-`@AGENTS.md` line. `project init`, `project sync`, and `project status` warn
-when a `CLAUDE.md` would hide `AGENTS.md`, and the reconciliation skill adds the
-import. On Claude Code versions or providers that can't read `AGENTS.md`
-directly, a one-line `CLAUDE.md` containing `@AGENTS.md` makes it load.
+With Claude Code's default instruction settings, a `CLAUDE.md`,
+`.claude/CLAUDE.md`, or `CLAUDE.local.md` in the project or an ancestor
+can hide the shared project instructions. Add `@AGENTS.md` to the root
+`CLAUDE.md` or `@../AGENTS.md` to `.claude/CLAUDE.md`. Paths resolve from
+the importing file.
+
+`project init`, `project sync`, and `project status` check direct, standalone
+imports and warn about likely conflicts. The diagnostic assumes default
+settings. Verify custom loading settings and indirect imports with
+`/memory` in Claude Code. The CLI leaves your Claude instruction files alone.
 
 Both `project init` and `project sync` contact the public npm registry before
 writing project files. If the installed CLI is stale, or npm is unreachable or
@@ -101,8 +134,9 @@ stale builds print the exact command.
 | Show help | `claude-kit -h` or `claude-kit --help` |
 | Print version | `claude-kit -v` or `claude-kit --version` |
 | Install or update global assets | `claude-kit global install` |
+| Switch delegation mode | `claude-kit global install --mode native` or `--mode managed` |
 | Inspect global setup | `claude-kit global list` |
-| Diagnose recommended tools | `claude-kit global doctor` |
+| Check the active mode, hooks and recommended tools | `claude-kit global doctor` |
 | Show registered project statuses | `claude-kit global projects` |
 | Register an existing project | `claude-kit project register` |
 | Remove registered projects | `claude-kit global projects remove` |
@@ -112,7 +146,7 @@ stale builds print the exact command.
 | Print an explicit instruction-audit prompt | `claude-kit project audit` |
 | Check reconciliation status | `claude-kit project status` |
 | Record completed reconciliation | `claude-kit project mark-applied` |
-| Check for a package update | `claude-kit version check` |
+| Check for package and global setup updates | `claude-kit version check` |
 
 Use `claude-kit --help` for exhaustive command details.
 
@@ -120,18 +154,16 @@ Use `claude-kit --help` for exhaustive command details.
 
 `global install` copies these into `${CLAUDE_CONFIG_DIR:-~/.claude}`:
 
-- the three agents to `agents/`;
-- the routing policy as the personal rule
+- the three agents to `agents/` in Managed mode only;
+- the selected delegation policy as the personal rule
   `rules/claude-kit-subagent-routing.md`, which Claude Code loads in every
   project;
 - the `claude-kit-reconcile-agents` and explicit-only `claude-kit-audit-agents`
   skills to `skills/`;
 - a small hook script to `claude-kit/routing-hook.js`.
 
-It adds only claude-kit's `SessionStart`, `UserPromptSubmit`, and `SubagentStart` handlers to
-`settings.json`, preserving unrelated settings and hooks. The prompt hook adds a
-one-line reminder to classify each task with the routing policy; the subagent
-hook briefs delegated workers to stay in scope and not delegate further.
+Both modes register a startup check. Managed also registers a prompt reminder
+and a subagent briefing. Unrelated settings and hooks stay in place.
 Before changing `settings.json`, claude-kit creates a timestamped backup.
 
 Use `claude-kit global list` to inspect the routing rule, hooks, both skills, and
@@ -226,6 +258,8 @@ prompt.
 
 ## Options
 
+- `--mode native` or `--mode managed` selects and saves the delegation mode
+  for `global install`.
 - `--claude-home PATH` selects a Claude Code home for global commands instead of
   `CLAUDE_CONFIG_DIR` or `~/.claude`.
 - `--cwd PATH` selects a project directory for project commands instead of the

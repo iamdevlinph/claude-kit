@@ -24,9 +24,9 @@ Usage:
   claude-kit <command> [options]
 
 Commands:
-  global install       Install or update package-owned agents, routing rule, hooks, and skills.
-  global list          Show routing, hook, skill, custom agent, and recommended tool status.
-  global doctor        Check recommended tools and show setup instructions.
+  global install       Install, update or switch delegation modes.
+  global list          Show mode, routing, hooks, skills, agents, and recommended tools.
+  global doctor        Check the active mode, hooks, and recommended tools.
   global projects      Show reconciliation status for registered projects.
   global projects remove
                        Interactively remove registered project records.
@@ -37,7 +37,7 @@ Commands:
   project status       Show whether template changes still need reconciliation.
   project mark-applied Record the current template as reconciled with AGENTS.md.
   project register     Register a project without changing its files.
-  version check        Compare the installed version with the latest npm release.
+  version check        Check for CLI updates and outdated global assets.
   -h, --help           Show this help.
   -v, --version        Print the installed version.
 
@@ -45,6 +45,10 @@ Options by command:
   global install
     --claude-home PATH  Use a Claude Code home other than CLAUDE_CONFIG_DIR or ~/.claude.
     --force             Replace modified files managed by claude-kit.
+    --mode native|managed
+                        Native lets Claude choose delegation (default on fresh installs).
+                        Managed installs named roles and explicit routing.
+                        Updates remember the mode. Existing pre-mode installs stay Managed.
 
   global list, global projects, global projects remove, global uninstall
     --claude-home PATH  Use a Claude Code home other than CLAUDE_CONFIG_DIR or ~/.claude.
@@ -52,6 +56,9 @@ Options by command:
   global doctor
     --claude-home PATH  Use a Claude Code home other than CLAUDE_CONFIG_DIR or ~/.claude.
     --cwd PATH         Check a project directory other than the current directory.
+
+  version check
+    --claude-home PATH  Check global assets in the selected Claude home.
 
   project init, project sync
     --cwd PATH  Use a project directory other than the current directory.
@@ -67,6 +74,8 @@ Options by command:
 Choose the main session's model and effort in Claude Code with /model and /effort.
 
 Examples:
+  claude-kit global install --mode native
+  claude-kit global install --mode managed
   claude-kit global install --force
   claude-kit project sync --cwd /path/to/project
   claude-kit project audit --cwd /path/to/project
@@ -93,8 +102,13 @@ export async function main(
 		return;
 	}
 	const [scope, action] = options.positionals;
-	if (scope === "global" && action === "install") installGlobal(options);
-	else if (scope === "global" && action === "list") listGlobal(options);
+	if (options.mode && (scope !== "global" || action !== "install"))
+		throw new Error("--mode is only available with global install.");
+	if (scope === "global" && action === "install") {
+		if (options.positionals.length > 2)
+			throw new Error(`Unexpected argument: ${options.positionals[2]}`);
+		installGlobal(options);
+	} else if (scope === "global" && action === "list") listGlobal(options);
 	else if (scope === "global" && action === "doctor") doctorGlobal(options);
 	else if (
 		scope === "global" &&
@@ -114,6 +128,7 @@ export async function main(
 		registerProjectCommand(options);
 	else if (scope === "project" && action === "mark-applied")
 		markApplied(options);
-	else if (scope === "version" && action === "check") await checkVersion();
+	else if (scope === "version" && action === "check")
+		await checkVersion(options.claudeHome);
 	else throw new Error(`Unknown command: ${options.positionals.join(" ")}`);
 }

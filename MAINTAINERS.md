@@ -25,9 +25,9 @@ The repository uses Node.js 24 for maintainer tooling and tests while preserving
 Node.js 20 compatibility for the published CLI. It pins pnpm `11.5.2`,
 TypeScript `7.0.1-rc`, esbuild `0.28.1`, and Node.js 20 type definitions. The
 generated, untracked `bin/` contains only the self-contained, unminified
-`claude-kit.js` and `routing-hook.js` bundles. The root `TEMPLATE_AGENTS.md` is
-the canonical template source; every build copies it to the published
-`assets/TEMPLATE_AGENTS.md` path.
+`claude-kit.js` and `routing-hook.js` bundles. The root `TEMPLATE_AGENTS.md`
+mirrors [Codex Kit's canonical source](https://github.com/iamdevlinph/codex-kit/blob/main/TEMPLATE_AGENTS.md).
+Every build copies the local snapshot to `assets/TEMPLATE_AGENTS.md`.
 
 ```sh
 corepack enable
@@ -113,6 +113,7 @@ Inspect the dry-run contents. They should contain only:
 - `assets/agents/*.md`
 - `assets/skills/claude-kit-audit-agents/SKILL.md`
 - `assets/skills/claude-kit-reconcile-agents/SKILL.md`
+- `assets/NATIVE_DELEGATION.md`
 - `assets/SUBAGENT_ROUTING.md`
 - `assets/TEMPLATE_AGENTS.md`
 - `bin/claude-kit.js`
@@ -146,14 +147,44 @@ workflow reuses it; if npm already contains the version, it continues with the
 GitHub Release. A manual push of the matching `v*` tag remains the recovery path.
 The workflow never moves an existing tag.
 
+## Working across both kits
+
+Treat a shared request as work in both repositories. Keep independent release
+versions. Use sibling checkouts and read each repository's `AGENTS.md`.
+Edit only Codex Kit's root `TEMPLATE_AGENTS.md`. From Claude Kit run
+
+```sh
+pnpm sync:shared ../codex-kit
+pnpm check:shared ../codex-kit
+```
+
+The sync command updates Claude Kit's root and packaged copies together.
+It stops on conflicting local edits. Without a path it reads Codex Kit's
+public `main`. Both commands accept `--ref <commit-or-tag>` for a specific
+revision. Only maintainer commands fetch the template. Package builds use
+their checked-in snapshot and project commands use the packaged asset.
+
+Build both kits and run `pnpm check:parity` in Codex Kit. Pass the path to the
+Claude Kit checkout when it lives elsewhere. The check runs the built CLIs in
+both orders on an isolated project fixture, verifies existing guidance and
+separate reconciliation state, and exercises repeat sync. Semantic review
+of project instructions still belongs to the reconciliation workflow.
+
+For paired releases that change the template, publish Codex Kit first.
+Check the public source with `pnpm check:shared` from Claude Kit before
+pushing its release. The new Claude Kit release job compares both copies
+with Codex Kit's main branch before building. Tagged retries use the
+original snapshots.
+
 ## Promote a reusable guideline
 
 Choose the narrowest scope:
 
 | Change | Source of truth | Propagation |
 | --- | --- | --- |
-| Personal behavior for every repository | Routing rule or agent assets | Run `global install` on each device |
-| Reusable project convention | root `TEMPLATE_AGENTS.md` | Build copies to `assets/TEMPLATE_AGENTS.md`; publish a version, then sync and reconcile projects |
+| Native delegation | `assets/NATIVE_DELEGATION.md` | Run `global install` in Native homes |
+| Managed delegation | `assets/SUBAGENT_ROUTING.md` and `assets/agents/` | Run `global install` in Managed homes |
+| Reusable project convention | Codex Kit's root `TEMPLATE_AGENTS.md` | Sync both copies, release both kits and reconcile projects |
 | Project-specific command, integration, or exception | Project `AGENTS.md` | Keep it only in that project |
 
 Do not put the complete project template in `~/.claude/CLAUDE.md` or the
@@ -163,19 +194,16 @@ When a project reveals a reusable guideline:
 
 1. Add any immediately needed project-specific wording to that project's
    `AGENTS.md`.
-2. Generalize the rule in the project's `TEMPLATE_AGENTS.md`, removing local
-   paths, commands, integrations, and exceptions.
-3. Merge only that generalized change into the root `TEMPLATE_AGENTS.md` here;
-   the build copies it into `assets/TEMPLATE_AGENTS.md`.
-4. Run the full verification commands and publish a new package version.
-5. Run `project sync` in downstream projects.
+2. Generalize the rule in Codex Kit's root `TEMPLATE_AGENTS.md`.
+3. Sync Claude Kit and validate both packages as described above.
+4. Release both packages when authorized.
+5. Refresh the template in downstream projects after upgrading.
 6. Ask Claude to reconcile each `AGENTS.md` and applicable project skills under
    `.claude/skills`, review the result, then run `project mark-applied`.
 
 A guideline is template-worthy only when it applies across future projects
-regardless of their exact stack or file layout. Template rules that are not
-specific to Claude Code should also be offered to codex-kit, which shares the
-same template structure.
+regardless of their stack, file layout or delegation mode. Keep named roles
+in the Managed policy.
 
 ## Update devices and downstream projects
 
@@ -186,9 +214,12 @@ restores replaced files from backups, and preserves files the user modified. It
 does not change the user's model or effort settings; users choose those with
 `/model` and `/effort`.
 
-The routing policy is installed as the personal rule
-`rules/claude-kit-subagent-routing.md`, which Claude Code loads at the start of
-every session in every project. The hook script adds a one-line
+The selected mode comes from `--mode`, then the saved choice. A home with
+an existing pre-mode installation keeps Managed, while a fresh home uses
+Native. Both share one personal rule at `rules/claude-kit-subagent-routing.md`.
+Native installs concise guidance and the startup check. Managed also installs
+three agents and routing hooks. Switching preserves local agents, validates
+home ownership and protects edited rules. In Managed the hook adds a one-line
 `UserPromptSubmit` reminder to classify each task with that policy, and a
 `SubagentStart` brief telling delegated workers to stay in scope and not
 delegate further. The `SessionStart` startup/resume handler emits only a
@@ -201,7 +232,7 @@ from the checks. Hooks are written to `settings.json` in exec form
 Reinstalling replaces claude-kit's handlers rather than duplicating them, and
 uninstall removes only those handlers.
 
-The routing maps task shapes to exact agents. Discovery goes to the built-in
+Managed routing maps task shapes to exact agents. Discovery goes to the built-in
 `Explore` agent and plan-mode research to the built-in `Plan` agent; claude-kit
 does not ship or shadow those. `implementer` (opus, high) handles large changes,
 `code-reviewer` (opus, high, no edit tools) reviews every completed feature and
@@ -235,9 +266,10 @@ pnpm dlx @iamdevlinph/claude-kit@latest project sync --cwd /path/to/project
 `project sync` updates only `TEMPLATE_AGENTS.md`, project state, and, when it is
 missing, a minimal `AGENTS.md` scaffold. It never edits `AGENTS.md`, `PLANS.md`,
 `CLAUDE.md`, or `.claude/skills`. It warns when a `CLAUDE.md`,
-`.claude/CLAUDE.md`, or `CLAUDE.local.md` at the project root would stop Claude
-Code from loading `AGENTS.md` without an `@AGENTS.md` import; the reconciliation
-skill resolves that semantically. Its printed prompt starts with the
+`.claude/CLAUDE.md`, or `CLAUDE.local.md` at the root or in an ancestor
+shadows the project file under default settings. Check direct imports relative
+to the owning file. Use `@../AGENTS.md` in `.claude/CLAUDE.md` and
+`@AGENTS.md` in a root `CLAUDE.md`. Its printed prompt starts with the
 `/claude-kit-reconcile-agents` slash command so pasting it runs the skill.
 Before either `project init` or `project sync` writes, it must verify the
 installed package against the latest npm metadata. Stale builds, registry

@@ -21,9 +21,10 @@ applicable safeguards, instructions, decisions, and project knowledge preserved.
    files, nested instruction chains, any `PLANS.md`, Markdown they reference,
    project skills under `.claude/skills`, and skill-owned references. Exclude
    unrelated generated, vendor, and archived content. A missing file or broken
-   reference is a finding, not permission to invent it. A `CLAUDE.md` that
-   exists without an `@AGENTS.md` import stops Claude Code from loading
-   `AGENTS.md`; report it as a finding.
+   reference is a finding, not permission to invent it. Check effective project instruction
+   settings and direct imports relative to each importing file. Report a
+   shadowed `AGENTS.md` when applicable. Root `CLAUDE.md` uses `@AGENTS.md`
+   and `.claude/CLAUDE.md` uses `@../AGENTS.md` for the same root file.
 3. Record UTF-8 byte counts for the root `AGENTS.md`, main `PLANS.md`, and
    representative applicable instruction chains. For representative tasks,
    record the bytes of guidance their routes select. Report tokens only when a

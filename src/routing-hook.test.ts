@@ -17,7 +17,7 @@ test("routing hook reminds each turn and briefs subagents", () => {
 	const root = mkdtempSync(join(tmpdir(), "claude-kit-routing-hook-"));
 	const home = join(root, ".claude");
 	try {
-		run(["global", "install", "--claude-home", home]);
+		run(["global", "install", "--claude-home", home, "--mode", "managed"]);
 
 		const prompt = JSON.parse(
 			runRoutingHook(home, {
@@ -64,7 +64,7 @@ test("routing hook stays silent when the routing rule was removed", () => {
 	const root = mkdtempSync(join(tmpdir(), "claude-kit-routing-hook-"));
 	const home = join(root, ".claude");
 	try {
-		run(["global", "install", "--claude-home", home]);
+		run(["global", "install", "--claude-home", home, "--mode", "managed"]);
 		rmSync(join(home, "rules", "claude-kit-subagent-routing.md"));
 		assert.equal(
 			runRoutingHook(home, { hook_event_name: "UserPromptSubmit" }),

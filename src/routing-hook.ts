@@ -4,6 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { readJsonObject } from "./files.js";
+import { STATE_FILE } from "./global/mode.js";
 import { recommendedTools, toolReminder } from "./global/recommended-tools.js";
 
 interface HookInput {
@@ -31,7 +33,18 @@ function hookContext(
 	});
 }
 
-if (input.hook_event_name === "UserPromptSubmit" && existsSync(routingRule)) {
+function managedRouting(): boolean {
+	try {
+		return (
+			existsSync(routingRule) &&
+			readJsonObject(join(home, STATE_FILE)).mode === "managed"
+		);
+	} catch {
+		return false;
+	}
+}
+
+if (input.hook_event_name === "UserPromptSubmit" && managedRouting()) {
 	process.stdout.write(
 		hookContext(
 			"UserPromptSubmit",
@@ -43,7 +56,7 @@ if (input.hook_event_name === "UserPromptSubmit" && existsSync(routingRule)) {
 	);
 }
 
-if (input.hook_event_name === "SubagentStart") {
+if (input.hook_event_name === "SubagentStart" && managedRouting()) {
 	process.stdout.write(
 		hookContext(
 			"SubagentStart",

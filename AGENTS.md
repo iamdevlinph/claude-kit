@@ -4,12 +4,27 @@
 
 - This public repository maintains the `@iamdevlinph/claude-kit` package.
 - `AGENTS.md` contains instructions for maintaining this repository.
-- The root `TEMPLATE_AGENTS.md` is the canonical reusable template source.
-  Every build copies it to `assets/TEMPLATE_AGENTS.md` for distribution to
-  downstream projects; neither template is this repository's active
-  instructions.
+- The root `TEMPLATE_AGENTS.md` mirrors `iamdevlinph/codex-kit`. Each build
+  packages that snapshot as `assets/TEMPLATE_AGENTS.md`. Keep active
+  maintainer instructions here.
 - Keep reusable template rules project-agnostic. Project names, local paths,
   integrations, and exceptions belong only in the affected project's `AGENTS.md`.
+
+## Cross-kit development
+
+- Apply feature requests and shared fixes to both `iamdevlinph/codex-kit` and
+  `iamdevlinph/claude-kit` by default, whichever repository the task starts
+  in. Scope work to one kit only for an explicit request or platform-specific
+  behavior. Explain intentional differences and report any blocked counterpart.
+- Open the other checkout and read its `AGENTS.md` before paired edits. Use
+  equivalent observable behavior and tests while keeping model configuration,
+  hook formats, agent files, and skill discovery native to each platform.
+- Edit shared guidance only in Codex Kit's root `TEMPLATE_AGENTS.md`. Run
+  `pnpm sync:shared ../codex-kit`, then `pnpm check:shared ../codex-kit`
+  here. Build both and run `pnpm check:parity` in Codex Kit with sibling
+  checkouts. Verify both packages independently.
+- Keep versions independent. Follow each repository's release and publishing
+  rules. A paired change alone grants no permission to commit or publish.
 
 ## Working conventions
 
@@ -60,6 +75,10 @@
   `git reset --hard` or `git checkout --` without explicit approval.
 - Use the Edit and Write tools for manual changes and the Grep and Glob tools
   for searches.
+
+- After substantial tasks, briefly review avoidable work. Apply proven lessons
+  in the owning guidance when in scope. Preserve quality checks, skip routine
+  logs and use reliable task-level evidence for any usage figures.
 
 ## Implementation constraints
 
@@ -148,9 +167,7 @@
 - Use `/claude-kit-audit-agents` for later explicit instruction audits independent
   of template synchronization; those audits must not inspect or modify project
   state or run `project mark-applied`.
-- When promoting a project-discovered guideline, generalize and review the rule
-  before merging it into the root `TEMPLATE_AGENTS.md`; the next build copies
-  the updated source into `assets/TEMPLATE_AGENTS.md`.
+- Promote a project-discovered guideline through the cross-kit workflow above.
 - Tell the user when a requested workflow preference, convention, agent behavior,
   tooling default, or safety rule appears reusable across projects, and report
   the exact generalized wording and target section for the root

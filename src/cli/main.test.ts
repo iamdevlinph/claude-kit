@@ -22,6 +22,8 @@ test("help describes every command and its options", () => {
 		assert.match(help, new RegExp(command.replaceAll("-", "\\-")));
 	}
 	assert.doesNotMatch(help, /global configure/);
+	assert.match(help, /--mode native\|managed/);
+	assert.match(help, /default on fresh installs/);
 	assert.match(
 		help,
 		/npm access is required; stale or unverifiable builds fail before writes/,
