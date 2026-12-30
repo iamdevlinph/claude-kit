@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { parse } from "../cli/options.js";
+import { sha256 } from "../files.js";
 import { PACKAGE, TEMPLATE_FILE } from "../package.js";
 import {
 	assert,
@@ -68,6 +69,7 @@ test("project init scaffolds AGENTS.md and prints a slash-command initialization
 			/BEGIN CLAUDE CODE INITIALIZATION PROMPT =====\n\/claude-kit-reconcile-agents /,
 		);
 		assert.match(initialized.stdout, /not sufficiently scaffolded/);
+		assert.match(initialized.stdout, /Check every template rule/);
 		assert.match(initialized.stdout, /check imports relative to their files/);
 		assert.match(initialized.stdout, /END CLAUDE CODE INITIALIZATION PROMPT/);
 		assert.doesNotMatch(initialized.stdout, /\$claude-kit|Codex/);
@@ -264,7 +266,55 @@ test("project audit quotes hostile directory names inside prompt markers", () =>
 	}
 });
 
-test("project status and mark-applied track semantic reconciliation", () => {
+test("sync reopens an applied older template and rechecks current projects without changing their record", () => {
+	const project = mkdtempSync(join(tmpdir(), "claude-kit-recheck-"));
+	try {
+		const agents = join(project, "AGENTS.md");
+		const local = "# Completion\n\nRun the build and review efficiency.\n";
+		const previous = "# Project defaults\n\nReview every completed feature.\n";
+		const hash = sha256(previous);
+		const state = join(project, ".claude-kit-state.json");
+		writeFileSync(agents, local);
+		writeFileSync(join(project, "TEMPLATE_AGENTS.md"), previous);
+		writeFileSync(
+			state,
+			JSON.stringify({
+				version: 1,
+				template: { availableHash: hash, appliedHash: hash },
+			}),
+		);
+		const status = () => runProject(["project", "status"], project).stdout;
+		assert.match(status(), /kit template update available/);
+		runProject(["project", "sync"], project);
+		assert.match(status(), /Status: reconciliation required/);
+		assert.equal(readFileSync(agents, "utf8"), local);
+
+		// Reproduce an earlier reconciliation that missed the feature review.
+		runProject(["project", "mark-applied"], project);
+		const applied = readFileSync(state, "utf8");
+		assert.match(status(), /Status: up to date/);
+		assert.match(
+			status(),
+			/To check rule coverage, run \/claude-kit-reconcile-agents/,
+		);
+		const rerun = runProject(["project", "sync"], project);
+		assert.match(rerun.stdout, /Check every template rule[\s\S]*"up to date"/);
+		assert.match(
+			rerun.stdout,
+			/AGENTS\.md requires review of\s+every completed feature and independent review for high-risk changes/,
+		);
+		assert.match(
+			rerun.stdout,
+			/Do not mark applied while any rule is unresolved/,
+		);
+		assert.equal(readFileSync(agents, "utf8"), local);
+		assert.equal(readFileSync(state, "utf8"), applied);
+	} finally {
+		rmSync(project, { recursive: true, force: true });
+	}
+});
+
+test("project status and mark-applied track template application", () => {
 	const project = mkdtempSync(join(tmpdir(), "claude-kit-status-"));
 	try {
 		assert.match(

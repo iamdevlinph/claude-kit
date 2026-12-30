@@ -87,6 +87,20 @@ test("global install and uninstall manage only package-owned files", () => {
 				readFileSync(join(ROOT, "assets", "skills", skill, "SKILL.md"), "utf8"),
 			);
 
+		const coverage = readFileSync(
+			join(home, "skills", "claude-kit-reconcile-agents", "SKILL.md"),
+			"utf8",
+		);
+		assert.match(coverage, /inventory every rule in the full staged template/);
+		assert.match(
+			coverage,
+			/Personal or global guidance, code patterns[\s\S]*cannot establish coverage/,
+		);
+		assert.match(
+			coverage,
+			/Report coverage totals and the location of both feature review obligations/,
+		);
+
 		run(["global", "install", "--claude-home", home]);
 		for (const event of ["UserPromptSubmit", "SubagentStart"])
 			assert.equal(settingsHandlers(settings, event).length, 1);

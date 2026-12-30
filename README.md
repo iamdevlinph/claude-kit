@@ -3,10 +3,10 @@
 Choose how Claude Code delegates work and share project guidance with
 Codex Kit. The CLI runs on Node.js without runtime dependencies.
 
-> **Upgrading to v0.3.0?** Run `claude-kit global install` to keep your existing
-> Managed routing or `claude-kit global install --mode native` to switch.
-> Restart Claude Code. Refresh existing projects with `claude-kit project sync`
-> and follow the printed prompt once.
+> **Upgrading to v0.3.1?** After updating the CLI, run `claude-kit global install`
+> and restart Claude Code. Run `claude-kit project sync` in each existing project
+> and follow the printed prompt, including projects previously marked
+> `up to date`. The refreshed template triggers a one-time recheck.
 
 ## Quick start
 
@@ -237,7 +237,20 @@ template. Keep always-on local rules in `AGENTS.md` and durable product context
 in `PLANS.md`; recover overwritten template edits through Git history when
 needed.
 
-After reconciliation and validation, Claude runs:
+Each time you run the prompt, Claude checks the full template against active
+project instructions. It fills gaps, keeps equivalent or stronger local rules,
+and reports where each rule applies or why it was skipped. The report identifies
+where `AGENTS.md` requires review of every completed feature and independent
+review for high-risk changes. Personal rules, passing tests, and existing code
+patterns alone cannot establish coverage.
+
+To check for missed rules later, run `/claude-kit-reconcile-agents` in
+Claude Code at the project root. An `up to date` status means the template hashes
+match. An explicit recheck still repairs gaps and leaves the application record
+unchanged.
+
+When the initial status was `reconciliation required`, Claude records completion
+only after all rules are accounted for and validation passes.
 
 ```sh
 claude-kit project mark-applied

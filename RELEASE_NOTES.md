@@ -1,4 +1,3 @@
-- Fresh installations use Native delegation. Existing installations keep Managed routing. Switch with `claude-kit global install --mode native` or `--mode managed`, then restart Claude Code.
-- Share Codex Kit’s project template, including brief efficiency reviews and mode-independent review standards. Refresh global skills, then run `claude-kit project sync` and reconcile existing projects once.
-- Check global asset versions, report mode and hook health, and detect parent instructions and relative project imports.
-- Include the MIT license in the published package.
+- Check every template rule on initialization and reconciliation. Repair missed project instructions, including review of every completed feature and independent review for high-risk changes.
+- Report project locations and reasons for exclusions. Leave pending updates unmarked when coverage is incomplete.
+- After upgrading, run `claude-kit global install`, restart Claude Code, then run `claude-kit project sync` and follow the prompt in each project, even if it previously showed `up to date`.
