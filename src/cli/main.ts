@@ -24,10 +24,10 @@ Usage:
   claude-kit <command> [options]
 
 Commands:
-  global install       Install, update or switch delegation modes.
+  global install       Install or upgrade the shared CLI and configure delegation.
   global list          Show mode, routing, hooks, skills, agents, and recommended tools.
   global doctor        Check the active mode, hooks, and recommended tools.
-  global projects      Show reconciliation status for registered projects.
+  global projects      Check all registered projects against the shared kit template.
   global projects remove
                        Interactively remove registered project records.
   global uninstall     Remove package-owned files and hooks, restoring replaced files.
@@ -74,6 +74,7 @@ Options by command:
 Choose the main session's model and effort in Claude Code with /model and /effort.
 
 Examples:
+  ${process.platform === "win32" ? `pnpm add --global ${PACKAGE.name}@latest && claude-kit global install` : `pnpm dlx ${PACKAGE.name}@latest global install`}
   claude-kit global install --mode native
   claude-kit global install --mode managed
   claude-kit global install --force
@@ -107,7 +108,7 @@ export async function main(
 	if (scope === "global" && action === "install") {
 		if (options.positionals.length > 2)
 			throw new Error(`Unexpected argument: ${options.positionals[2]}`);
-		installGlobal(options);
+		await installGlobal(options);
 	} else if (scope === "global" && action === "list") listGlobal(options);
 	else if (scope === "global" && action === "doctor") doctorGlobal(options);
 	else if (

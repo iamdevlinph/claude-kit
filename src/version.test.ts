@@ -27,7 +27,9 @@ test("version check reports an available public package update", () => {
 	assert.match(result.stdout, /Update available/);
 	assert.match(
 		result.stdout,
-		/pnpm add --global @iamdevlinph\/claude-kit@latest/,
+		process.platform === "win32"
+			? /pnpm add --global @iamdevlinph\/claude-kit@latest/
+			: /pnpm dlx @iamdevlinph\/claude-kit@latest global install/,
 	);
 });
 

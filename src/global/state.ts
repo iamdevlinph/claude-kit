@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { changeFile } from "../file-rollback.js";
 import { backup, isRecord, read, readText, sha256, write } from "../files.js";
 import { PACKAGE, ROUTING_HOOK, ROUTING_RULE } from "../package.js";
 import { isMode, type Mode, STATE_FILE } from "./mode.js";
@@ -128,14 +129,15 @@ export function restoreFile(record: FileRecord): void {
 	if (!existsSync(target) || sha256(read(target)) !== record.hash) {
 		console.warn(`preserved modified or missing file: ${target}`);
 	} else if (record.ownership === "created") {
-		rmSync(target);
+		changeFile(target, () => rmSync(target));
 		console.log(`removed: ${target}`);
 	} else if (
 		record.ownership === "replaced" &&
 		record.backup &&
 		existsSync(record.backup)
 	) {
-		copyFileSync(record.backup, target);
+		const original = record.backup;
+		changeFile(target, () => copyFileSync(original, target));
 		console.log(`restored: ${target}`);
 	} else console.log(`preserved pre-existing file: ${target}`);
 }

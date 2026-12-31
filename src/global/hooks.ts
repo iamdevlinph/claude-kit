@@ -7,10 +7,13 @@ import type { HooksState } from "./state.js";
 
 const HOOK_TIMEOUT_SECONDS = 5;
 
-// Exec form: Claude Code spawns `node` directly with the script path as one
+// Exec form: Claude Code spawns the runtime directly with the script path as one
 // argument, so paths with spaces or quotes need no shell quoting.
-const hookCommand = (file: string): Pick<HooksState, "command" | "args"> => ({
-	command: "node",
+const hookCommand = (
+	file: string,
+	node = "node",
+): Pick<HooksState, "command" | "args"> => ({
+	command: node,
 	args: [file],
 });
 
@@ -76,9 +79,10 @@ export function installRoutingHooks(
 	home: string,
 	mode: Mode,
 	previous?: HooksState | null,
+	node?: string,
 ): HooksState {
 	const target = join(home, "settings.json");
-	const command = hookCommand(join(home, ROUTING_HOOK));
+	const command = hookCommand(join(home, ROUTING_HOOK), node);
 	const created = previous?.created ?? !existsSync(target);
 	const root = readJsonObject(target);
 	if (previous) removeHookHandlers(root, previous);

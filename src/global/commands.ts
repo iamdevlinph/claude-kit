@@ -15,6 +15,7 @@ import {
 	formatToolDiagnostics,
 	recommendedTools,
 } from "./recommended-tools.js";
+import { installShared } from "./shared/install.js";
 import {
 	type GlobalState,
 	loadState,
@@ -32,19 +33,21 @@ const removeIfEmptyDirectory = (directory: string) => {
 		rmSync(directory, { recursive: true });
 };
 
-export function installGlobal(options: Options): void {
+export async function installGlobal(options: Options): Promise<void> {
 	const home = options.claudeHome;
 	const prior = loadState(home);
 	const mode = options.mode ?? installedMode(prior) ?? DEFAULT_MODE;
 	checkInstall(home, mode, prior, options.force);
-	mkdirSync(home, { recursive: true });
-	const next: GlobalState = {
-		version: PACKAGE.version,
-		mode,
-		files: installAssets(home, prior, mode, options.force),
-		hooks: installRoutingHooks(home, mode, prior.hooks),
-	};
-	saveState(home, next);
+	await installShared((node) => {
+		mkdirSync(home, { recursive: true });
+		const next: GlobalState = {
+			version: PACKAGE.version,
+			mode,
+			files: installAssets(home, prior, mode, options.force),
+			hooks: installRoutingHooks(home, mode, prior.hooks, node),
+		};
+		saveState(home, next);
+	});
 	console.log(`claude-kit ${PACKAGE.version} installed under ${home}`);
 	console.log(
 		`Mode: ${MODE_LABEL[mode]}. Start a new Claude Code session to apply changes.`,

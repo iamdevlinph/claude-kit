@@ -214,7 +214,7 @@ in the Managed policy.
 
 ## Update devices and downstream projects
 
-`global install` writes only package-owned files under the Claude home
+`global install` manages the selected Claude home
 (`CLAUDE_CONFIG_DIR` or `~/.claude`) and records each file's hash and ownership
 in `.claude-kit-state.json` there, so `global uninstall` removes created files,
 restores replaced files from backups, and preserves files the user modified. It
@@ -235,7 +235,7 @@ The local configuration inventory lives in `src/global/tool-inventory.ts`;
 `src/global/recommended-tools.ts` shares diagnostics and formatting between
 the hook, global list and global doctor. Never launch tools or run installers
 from the checks. Hooks are written to `settings.json` in exec form
-(`command: "node"`, `args: [<script>]`) so paths need no shell quoting.
+(`command: <runtime>`, `args: [<script>]`) so paths need no shell quoting.
 Reinstalling replaces claude-kit's handlers rather than duplicating them, and
 uninstall removes only those handlers.
 
@@ -256,6 +256,24 @@ registration for an existing directory without reading or modifying project
 state or checking npm. `global projects remove` requires a TTY and deletes only
 explicitly selected registry records. Installer state does not own the
 registry, so global install and uninstall preserve it.
+
+On POSIX, `src/global/shared/` stages the CLI, bundled assets and a private
+Node executable outside nvm. Each kit has a separate active release. Both use
+the same runtime. Keep the launcher and hooks independent of the active
+project's Node. Use the package running `global install` as the source and
+verify it before activation. Never run npm lifecycle scripts for migration.
+Preserve unrecognized commands and back up verified nvm packages only after
+approval. A configuration uninstall leaves the shared CLI available.
+
+Resolve the template once per listing. Read project files live. A newer
+installed release takes precedence over an older CLI's bundled template.
+Status checks must never write to the registry or update another project.
+
+When testing installation, isolate `HOME`, `CLAUDE_CONFIG_DIR`, `NVM_DIR` and
+`ZDOTDIR`. Exercise a fresh install, a migration with mismatched npm globals,
+a repeated install and an upgrade. Switch nvm versions and compare full
+`global projects` output. Check hooks with an empty PATH and verify that a
+failed upgrade preserves the working command.
 
 Refresh global assets once per device when agent, routing, or skill files
 change:

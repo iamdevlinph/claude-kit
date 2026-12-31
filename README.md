@@ -3,18 +3,20 @@
 Choose how Claude Code delegates work and share project guidance with
 Codex Kit. The CLI runs on Node.js without runtime dependencies.
 
-> **Upgrading to v0.3.1?** After updating the CLI, run `claude-kit global install`
-> and restart Claude Code. Run `claude-kit project sync` in each existing project
+> **Using nvm?** The [shared installation](#using-nvm) works across Node versions.
+> Use the same quick start command for new installs and future upgrades.
+>
+> **Upgrading from before v0.3.1?** After installation, run `claude-kit project sync` in each existing project
 > and follow the printed prompt, including projects previously marked
 > `up to date`. The refreshed template triggers a one-time recheck.
 
 ## Quick start
 
-1. Install the CLI and global Claude Code assets:
+1. On macOS or Linux, run this with Node.js 20 or newer, approve the suggested
+   shell changes, then open a new terminal.
 
    ```sh
-   pnpm add --global @iamdevlinph/claude-kit@latest
-   claude-kit global install
+   pnpm dlx @iamdevlinph/claude-kit@latest global install
    ```
 
 2. Initialize a project from its root:
@@ -25,8 +27,9 @@ Codex Kit. The CLI runs on Node.js without runtime dependencies.
 
 Start a new Claude Code session after global installation.
 
-`npm install --global @iamdevlinph/claude-kit@latest` is also supported. For
-one-off use, prefix commands with `pnpm dlx @iamdevlinph/claude-kit@latest`.
+With npm, use `npx @iamdevlinph/claude-kit@latest global install`.
+On native Windows, keep using `npm install --global @iamdevlinph/claude-kit@latest`
+followed by `claude-kit global install`.
 
 ## Delegation modes
 
@@ -133,7 +136,7 @@ stale builds print the exact command.
 | --- | --- |
 | Show help | `claude-kit -h` or `claude-kit --help` |
 | Print version | `claude-kit -v` or `claude-kit --version` |
-| Install or update global assets | `claude-kit global install` |
+| Install or upgrade the CLI and global assets | `pnpm dlx @iamdevlinph/claude-kit@latest global install` |
 | Switch delegation mode | `claude-kit global install --mode native` or `--mode managed` |
 | Inspect global setup | `claude-kit global list` |
 | Check the active mode, hooks and recommended tools | `claude-kit global doctor` |
@@ -200,6 +203,39 @@ Stale paths remain listed as unavailable. Use `global projects remove` in an
 interactive terminal to select registry records to remove; this never deletes
 project files. Global install or uninstall does not remove records.
 
+### Using nvm
+
+Run the quick start command once per kit. It installs the CLI under
+`~/.local/share/iamdevlinph/kits` and uses one private copy of Node for both
+kits and their hooks. Projects keep their own Node versions, including
+older versions. Removing the original nvm version leaves the CLI usable.
+
+On first setup, review the listed changes. With approval, the installer
+backs up and updates Bash or zsh startup files and moves recognized npm
+copies from your nvm versions into backup directories under the shared
+folder. It leaves linked checkouts, custom commands and other package
+managers alone. If you decline or run without a terminal, follow the printed
+PATH instructions after your nvm setup. No shell or npm files change in
+that case.
+
+In a new terminal, `command -v claude-kit` should end in
+`/.local/share/iamdevlinph/kits/bin/claude-kit`. If an alias, custom wrapper
+or an older installation takes precedence, check `type -a claude-kit`.
+The installer never changes npm's prefix or a project's `.nvmrc`.
+
+For each upgrade, run `pnpm dlx @iamdevlinph/claude-kit@latest global install`
+again from one supported Node version. The installer checks the new CLI
+before switching, retains the previous files and refuses downgrades.
+Running `claude-kit global install` directly reapplies the installed version.
+Reinstalling with a newer Node also refreshes the private runtime.
+
+`global projects` and `project status` work offline. Migration preserves
+registrations, pending reconciliations and local edits. A project only
+needs a template sync if the template changed. A different `CLAUDE_CONFIG_DIR`
+or `--claude-home` selects a separate registry. `global uninstall` removes the
+selected home's setup and leaves the shared CLI, runtime and registry
+available for other homes and project commands.
+
 ## Project workflow
 
 Run `claude-kit project init` after the project has enough code, dependencies,
@@ -220,12 +256,10 @@ initialization or reconciliation prompt, copy the complete marked block into a
 Claude Code session opened at the project root. Each prompt starts with the
 skill's slash command, so pasting it runs the skill.
 
-After upgrading the package, refresh the global installation to receive the
-latest agents, routing, and skills, then refresh the project reference
-template:
+When `global projects` reports a template update, review any local edits
+before refreshing that project's reference.
 
 ```sh
-pnpm dlx @iamdevlinph/claude-kit@latest global install
 claude-kit project sync
 ```
 
@@ -291,7 +325,7 @@ claude-kit project audit --cwd /path/to/project
 
 ## Requirements
 
-- Node.js 20 or newer on `PATH` (the hooks run `node`)
+- Node.js 20 or newer for installation and upgrades
 - Claude Code with custom subagent, hook, skill, and personal-rule support;
   reading `AGENTS.md` directly needs Claude Code v2.1.277 or later
 

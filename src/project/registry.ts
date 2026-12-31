@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { isRecord, readText, sha256, write } from "../files.js";
+import { KIT_DIR } from "../package.js";
 
 const registryDirectory = (claudeHome: string) =>
-	join(claudeHome, "claude-kit", "projects");
+	join(claudeHome, KIT_DIR, "projects");
 
 export function registerProject(claudeHome: string, cwd: string): void {
 	const path = realpathSync(cwd);

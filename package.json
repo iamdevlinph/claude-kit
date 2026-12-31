@@ -1,6 +1,6 @@
 {
 	"name": "@iamdevlinph/claude-kit",
-	"version": "0.3.1",
+	"version": "0.4.0",
 	"description": "Native or managed Claude Code delegation and shared project guidance.",
 	"type": "module",
 	"bin": {
